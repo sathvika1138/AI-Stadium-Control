@@ -1,0 +1,20 @@
+{
+  "name": "arena-intel-worldcup-2026",
+  "version": "1.0.0",
+  "description": "GenAI-Enabled Stadium Operations & Fan Companion for FIFA World Cup 2026",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "fifa",
+    "stadium",
+    "genai",
+    "operations",
+    "pathfinding",
+    "translation"
+  ],
+  "author": "Antigravity AI",
+  "license": "MIT"
+}

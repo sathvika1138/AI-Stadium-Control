@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ArenaIntel & ArenaCompanion AI - FIFA World Cup 2026</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js for beautiful graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons for vector symbols -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Glowing background elements -->
+  <div class="bg-glow-effect glow-1"></div>
+  <div class="bg-glow-effect glow-2"></div>
+  <div class="bg-glow-effect glow-3"></div>
+
+  <!-- HEADER & NAVIGATION -->
+  <header>
+    <div class="header-container">
+      <a href="#" class="logo">
+        <i data-lucide="shield-alert" style="color: var(--primary);"></i>
+        <span>ArenaIntel <strong>CoPilot</strong></span>
+      </a>
+      
+      <!-- View Toggle Mode -->
+      <div class="view-selector">
+        <button id="btn-ops" class="view-btn active" onclick="switchView('ops')">
+          <i data-lucide="layout-dashboard"></i> Control Room
+        </button>
+        <button id="btn-dual" class="view-btn" onclick="switchView('dual')">
+          <i data-lucide="split-square-vertical"></i> Dual-View
+        </button>
+        <button id="btn-fan" class="view-btn" onclick="switchView('fan')">
+          <i data-lucide="smartphone"></i> Fan Companion
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GLOBAL CONTAINER -->
+  <div class="app-container" id="app-view-container">
+    
+    <!-- 1. STAFF OPERATIONS DASHBOARD VIEW -->
+    <div id="ops-view" class="dashboard-view">
+      
+      <!-- Main Content Column -->
+      <div class="main-column">
+        
+        <!-- Live Stats Banner -->
+        <div class="telemetry-bar">
+          <div class="stat-card">
+            <div class="stat-icon">
+              <i data-lucide="users"></i>
+            </div>
+            <div class="stat-info">
+              <span id="stat-attendance" class="stat-value">72,450</span>
+              <span class="stat-label">Attendance</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon blue">
+              <i data-lucide="footprints"></i>
+            </div>
+            <div class="stat-info">
+              <span id="stat-ingress" class="stat-value">842 / m</span>
+              <span class="stat-label">Ingress Rate</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">
+              <i data-lucide="clock"></i>
+            </div>
+            <div class="stat-info">
+              <span id="stat-queues" class="stat-value">4.2 m</span>
+              <span class="stat-label">Concession Wait</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon red">
+              <i data-lucide="alert-triangle"></i>
+            </div>
+            <div class="stat-info">
+              <span id="stat-incidents" class="stat-value">2 Active</span>
+              <span class="stat-label">Security Alerts</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stadium Map and Live Ingress Heatmap -->
+        <div class="glass-card map-section">
+          <div class="map-header">
+            <h3><i data-lucide="map" style="vertical-align: middle; margin-right: 0.5rem; color: var(--primary);"></i> Stadium Live Feeds & Density Map</h3>
+            <div class="map-controls">
+              <button id="map-mode-heatmap" class="map-btn active" onclick="setMapMode('heatmap')">Density Heatmap</button>
+              <button id="map-mode-routing" class="map-btn" onclick="setMapMode('routing')">Routing Paths</button>
+            </div>
+          </div>
+
+          <!-- Dynamic Stadium SVG Layout -->
+          <div class="map-canvas-container" style="position: relative;">
+            <!-- Floating Zoom & Pan Controls -->
+            <div class="map-zoom-controls" style="position: absolute; top: 1rem; left: 1rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 10;">
+              <button onclick="zoomMap(1.2)" class="map-btn" style="padding: 0.5rem; display: flex; align-items: center; justify-content: center;" title="Zoom In"><i data-lucide="zoom-in" style="width:16px; height:16px;"></i></button>
+              <button onclick="zoomMap(0.8)" class="map-btn" style="padding: 0.5rem; display: flex; align-items: center; justify-content: center;" title="Zoom Out"><i data-lucide="zoom-out" style="width:16px; height:16px;"></i></button>
+              <button onclick="resetZoom()" class="map-btn" style="padding: 0.5rem; display: flex; align-items: center; justify-content: center;" title="Reset"><i data-lucide="refresh-cw" style="width:16px; height:16px;"></i></button>
+            </div>
+
+            <svg class="stadium-svg" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg" id="stadium-svg">
+              <defs>
+                <!-- Neon glows -->
+                <filter id="neon-glow-green" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="8" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <filter id="neon-glow-blue" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="6" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Base Background Map Grid -->
+              <rect width="800" height="600" fill="transparent" />
+
+              <!-- MAP VIEWPORT CONTAINER FOR PANNING AND ZOOMING -->
+              <g id="map-viewport" transform="translate(0,0) scale(1)">
+                <!-- Outer Stadium Ring (Structure Wall) -->
+                <ellipse cx="400" cy="300" rx="350" ry="240" fill="none" stroke="rgba(255, 255, 255, 0.15)" stroke-width="6" />
+                
+                <!-- Seating Concourse Outer Outline -->
+                <ellipse cx="400" cy="300" rx="310" ry="200" fill="rgba(15, 23, 42, 0.9)" stroke="rgba(255, 255, 255, 0.05)" stroke-width="4" />
+                
+                <!-- Inner Field Outline -->
+                <ellipse cx="400" cy="300" rx="160" ry="90" fill="none" stroke="rgba(255, 255, 255, 0.1)" stroke-width="3" />
+
+                <!-- Center Pitch (Soccer Field) -->
+                <g id="pitch" opacity="0.6">
+                  <!-- Outer Field Border -->
+                  <rect x="300" y="245" width="200" height="110" fill="#1b4332" stroke="rgba(255,255,255,0.4)" stroke-width="2" />
+                  <line x1="400" y1="245" x2="400" y2="355" stroke="rgba(255,255,255,0.4)" stroke-width="2" />
+                  <circle cx="400" cy="300" r="25" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2" />
+                  <!-- Penalty Areas -->
+                  <rect x="300" y="272" width="25" height="56" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2" />
+                  <rect x="475" y="272" width="25" height="56" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2" />
+                </g>
+
+                <!-- Stadium Gates (Heatmap Zones) -->
+                <!-- Gate A (North) -->
+                <path class="gate-indicator" id="zone-gate-a" d="M 320 60 A 350 240 0 0 1 480 60" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" opacity="0.5" />
+                <text x="400" y="48" fill="var(--text-secondary)" font-size="12" font-weight="bold" text-anchor="middle">GATE A (NORTH)</text>
+                <circle cx="400" cy="60" r="6" fill="#fff" class="pulse-node" />
+                
+                <!-- Gate B (East) -->
+                <path class="gate-indicator" id="zone-gate-b" d="M 720 220 A 350 240 0 0 1 720 380" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" opacity="0.5" />
+                <text x="735" y="304" fill="var(--text-secondary)" font-size="12" font-weight="bold" writing-mode="tb" text-anchor="middle">GATE B (EAST)</text>
+                <circle cx="728" cy="300" r="6" fill="#fff" class="pulse-node" />
+
+                <!-- Gate C (South) -->
+                <path class="gate-indicator" id="zone-gate-c" d="M 480 540 A 350 240 0 0 1 320 540" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" opacity="0.5" />
+                <text x="400" y="562" fill="var(--text-secondary)" font-size="12" font-weight="bold" text-anchor="middle">GATE C (SOUTH)</text>
+                <circle cx="400" cy="540" r="6" fill="#fff" class="pulse-node" />
+
+                <!-- Gate D (West) -->
+                <path class="gate-indicator" id="zone-gate-d" d="M 80 380 A 350 240 0 0 1 80 220" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" opacity="0.5" />
+                <text x="65" y="304" fill="var(--text-secondary)" font-size="12" font-weight="bold" writing-mode="tb" text-anchor="middle">GATE D (WEST)</text>
+                <circle cx="72" cy="300" r="6" fill="#fff" class="pulse-node" />
+
+                <!-- Interactive Landmarks (Restrooms, Ramps, Dining) -->
+                <!-- North Restrooms -->
+                <g id="node-restroom-north" transform="translate(300, 100)" class="map-icon" style="cursor: pointer;">
+                  <circle cx="0" cy="0" r="14" fill="rgba(15,23,42,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                  <path d="M-6 -6 L6 -6 L6 6 L-6 6 Z" fill="none" stroke="var(--secondary)" stroke-width="1" />
+                  <text x="0" y="4" font-family="sans-serif" font-size="10" fill="var(--secondary)" text-anchor="middle" font-weight="bold">WC</text>
+                </g>
+
+                <!-- South Restrooms -->
+                <g id="node-restroom-south" transform="translate(500, 500)" class="map-icon" style="cursor: pointer;">
+                  <circle cx="0" cy="0" r="14" fill="rgba(15,23,42,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                  <text x="0" y="4" font-family="sans-serif" font-size="10" fill="var(--secondary)" text-anchor="middle" font-weight="bold">WC</text>
+                </g>
+
+                <!-- Concession Stand East -->
+                <g id="node-dining-east" transform="translate(630, 200)" class="map-icon" style="cursor: pointer;">
+                  <circle cx="0" cy="0" r="14" fill="rgba(15,23,42,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                  <text x="0" y="4" font-family="sans-serif" font-size="10" fill="var(--accent)" text-anchor="middle" font-weight="bold">F</text>
+                </g>
+
+                <!-- Concession Stand West (Eco Cafe) -->
+                <g id="node-dining-west" transform="translate(170, 400)" class="map-icon" style="cursor: pointer;">
+                  <circle cx="0" cy="0" r="14" fill="rgba(15,23,42,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                  <text x="0" y="4" font-family="sans-serif" font-size="10" fill="var(--accent)" text-anchor="middle" font-weight="bold">F</text>
+                </g>
+
+                <!-- Accessibility Ramp 1 (North West) -->
+                <g id="node-ramp-nw" transform="translate(200, 150)" class="map-icon" style="cursor: pointer;">
+                  <circle cx="0" cy="0" r="14" fill="rgba(15,23,42,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                  <text x="0" y="4" font-family="sans-serif" font-size="12" fill="#3b82f6" text-anchor="middle" font-weight="bold">♿</text>
+                </g>
+
+                <!-- Accessibility Ramp 2 (South East) -->
+                <g id="node-ramp-se" transform="translate(600, 450)" class="map-icon" style="cursor: pointer;">
+                  <circle cx="0" cy="0" r="14" fill="rgba(15,23,42,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                  <text x="0" y="4" font-family="sans-serif" font-size="12" fill="#3b82f6" text-anchor="middle" font-weight="bold">♿</text>
+                </g>
+
+                <!-- Standard Stairs (Gate C Shortcut) -->
+                <g id="node-stairs-c" transform="translate(320, 460)" class="map-icon" style="cursor: pointer;">
+                  <circle cx="0" cy="0" r="14" fill="rgba(15,23,42,0.8)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+                  <text x="0" y="4" font-family="sans-serif" font-size="10" fill="#f43f5e" text-anchor="middle" font-weight="bold">ST</text>
+                </g>
+
+                <!-- Target Seats (Sections) -->
+                <!-- Seat Section 112 (Standard Route) -->
+                <g id="node-seat-112" transform="translate(520, 220)" class="map-icon" style="cursor: pointer;">
+                  <rect x="-16" y="-12" width="32" height="24" rx="4" fill="rgba(15,23,42,0.9)" stroke="rgba(255,255,255,0.15)" stroke-width="1.5" />
+                  <text x="0" y="4" font-family="sans-serif" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">S112</text>
+                </g>
+
+                <!-- Seat Section 204 (Accessibility Priority near Ramp NW) -->
+                <g id="node-seat-204" transform="translate(240, 250)" class="map-icon" style="cursor: pointer;">
+                  <rect x="-16" y="-12" width="32" height="24" rx="4" fill="rgba(15,23,42,0.9)" stroke="rgba(255,255,255,0.15)" stroke-width="1.5" />
+                  <text x="0" y="4" font-family="sans-serif" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">S204</text>
+                </g>
+
+                <!-- Transit Station East Link -->
+                <g id="node-transit-hub" transform="translate(740, 420)" class="map-icon" style="cursor: pointer;">
+                  <circle cx="0" cy="0" r="16" fill="rgba(14, 165, 233, 0.2)" stroke="var(--secondary)" stroke-width="2" />
+                  <text x="0" y="5" font-family="sans-serif" font-size="12" fill="var(--secondary)" text-anchor="middle" font-weight="bold">🚍</text>
+                </g>
+
+                <!-- NEON ROUTING PATHS (Drawn dynamically by mapHelper.js) -->
+                <!-- Placeholder paths that are normally hidden, but will be animated when routes are selected -->
+                <path id="route-line-dynamic" d="" fill="none" stroke="var(--secondary)" stroke-width="5" filter="url(#neon-glow-blue)" class="path-animation" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+            </svg>
+
+            <!-- Map Floating Information Tooltip -->
+            <div id="map-tooltip" class="map-tooltip hidden" style="position: absolute; background: rgba(15, 23, 42, 0.95); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.5rem 0.75rem; font-size: 0.75rem; pointer-events: none; z-index: 100; box-shadow: 0 10px 20px rgba(0,0,0,0.5);"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Grid: Operations Analytics and Live Charts -->
+        <div class="charts-grid">
+          <!-- Gate Wait Time Trend Chart -->
+          <div class="glass-card chart-card">
+            <h3><i data-lucide="trending-up" style="color: var(--secondary); margin-right: 0.5rem; vertical-align: middle;"></i> Crowd Ingress rates by Gate</h3>
+            <div class="chart-container">
+              <canvas id="chart-ingress-gates"></canvas>
+            </div>
+          </div>
+          <!-- Resources & Sustainability Tracker -->
+          <div class="glass-card chart-card">
+            <h3><i data-lucide="leaf" style="color: var(--primary); margin-right: 0.5rem; vertical-align: middle;"></i> Resource & Smart Grid Efficiency</h3>
+            <div class="chart-container">
+              <canvas id="chart-sustainability"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulation Control Drawer Panel -->
+        <div class="glass-card simulation-drawer" style="margin-top: 1rem;">
+          <div class="panel-header" style="margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+            <h3 style="display:flex; align-items:center; gap:0.5rem;"><i data-lucide="sliders" style="color: var(--primary);"></i> Operations Scenario Simulator</h3>
+            <span class="badge-live" style="background: rgba(16, 185, 129, 0.1); color: var(--primary); border-color: rgba(16, 185, 129, 0.2); animation: none;"><i data-lucide="check-circle"></i> Ready</span>
+          </div>
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button class="map-btn" onclick="triggerSimulationScenario('surge')" style="display:flex; align-items:center; gap:0.4rem; padding: 0.5rem 1rem;"><i data-lucide="zap" style="width:14px; height:14px; color:var(--accent);"></i> Simulate Ingress Surge</button>
+            <button class="map-btn" onclick="triggerSimulationScenario('evac')" style="display:flex; align-items:center; gap:0.4rem; padding: 0.5rem 1rem;"><i data-lucide="log-out" style="width:14px; height:14px; color:var(--danger);"></i> Simulate Match Evacuation</button>
+            <button class="map-btn" onclick="triggerSimulationScenario('reset')" style="display:flex; align-items:center; gap:0.4rem; padding: 0.5rem 1rem;"><i data-lucide="rotate-ccw" style="width:14px; height:14px;"></i> Reset to Normal Ops</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: GenAI Control Room & Dispatch Console -->
+      <div class="side-panel">
+        
+        <!-- Live Signage Panel -->
+        <div class="glass-card">
+          <div class="panel-header">
+            <h3>Digital Signage Preview</h3>
+            <span class="badge-live"><i data-lucide="wifi"></i> Active</span>
+          </div>
+          <div class="signage-preview">
+            <div>Display Board Zone: GATES & METRO CONCOURSE</div>
+            <div id="signage-text" class="signage-text">Welcome Fans! Welcome to FIFA 2026!</div>
+          </div>
+        </div>
+
+        <!-- Incident Manager Card -->
+        <div class="glass-card" style="display:flex; flex-direction:column; gap:0.5rem;">
+          <div class="panel-header" style="margin-bottom:0;">
+            <h3>Active Venue Reports</h3>
+            <span id="incident-counter" class="badge-live" style="background:rgba(244,63,94,0.1); color:var(--danger)">2 Alerts</span>
+          </div>
+          <div class="incident-list" id="incident-list-container">
+            <!-- Populated via script -->
+          </div>
+        </div>
+
+        <!-- GenAI Incident CoPilot Analysis & Resolution Recommendations -->
+        <div class="glass-card ai-copilot-container">
+          <div class="panel-header">
+            <h3>AI Operational Copilot</h3>
+          </div>
+          <div class="ai-suggestion-box">
+            <div class="ai-suggestion-header">
+              <i data-lucide="sparkles"></i>
+              <span>GenAI Action Recommendation</span>
+            </div>
+            <div id="ai-copilot-text" class="ai-suggestion-body">
+              Select an active venue report from the list to invoke the GenAI recommendation engine.
+            </div>
+            <button id="ai-execute-btn" class="ai-action-btn" disabled>
+              <i data-lucide="send"></i>
+              <span>Approve & Dispatch Plan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. FAN COMPANION INTERFACE -->
+    <div id="fan-view" class="fan-view hidden">
+      
+      <!-- iPhone-style Device Mockup for Mobile Simulator -->
+      <div class="mobile-frame">
+        <div class="mobile-notch"></div>
+        <div class="mobile-screen">
+          <!-- Mobile Screen Header -->
+          <div class="mobile-header">
+            <div class="mobile-title">
+              <i data-lucide="map-pin" style="color: var(--secondary);"></i>
+              Arena<span>Companion</span>
+            </div>
+            <!-- Multilingual Dropdown & Incident Reporter Buttons -->
+            <div style="display:flex; align-items:center; gap:0.35rem;">
+              <button class="chat-btn-circle" style="width: 26px; height: 26px; font-size: 0.75rem;" onclick="toggleFanReportForm()" title="Report Issue">
+                <i data-lucide="megaphone" style="width: 12px; height: 12px;"></i>
+              </button>
+              <select id="chat-language" class="lang-selector-chat">
+                <option value="en">🇺🇸 EN</option>
+                <option value="es">🇪🇸 ES</option>
+                <option value="fr">🇫🇷 FR</option>
+                <option value="pt">🇧🇷 PT</option>
+                <option value="ar">🇸🇦 AR</option>
+                <option value="de">🇩🇪 DE</option>
+                <option value="ja">🇯🇵 JP</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Fan Incident Reporter Form overlay (Inside mobile screen container) -->
+          <div id="fan-report-form" class="fan-report-container hidden" style="position: absolute; top: 56px; left: 0; right: 0; background: rgba(11, 15, 25, 0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-color); padding: 1rem; z-index: 40; box-shadow: 0 10px 20px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 0.5rem; animation: slideUp 0.2s forwards;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:4px;">
+              <h4 style="font-size: 0.85rem; font-family: var(--font-display); color: var(--text-primary);"><i data-lucide="alert-circle" style="width:14px; height:14px; color:var(--danger); vertical-align:middle; margin-right:4px;"></i> Report Stadium Incident</h4>
+              <button class="chat-btn-circle" style="width:20px; height:20px; border:none; background:transparent; color:#94a3b8;" onclick="toggleFanReportForm()"><i data-lucide="x" style="width:10px; height:10px;"></i></button>
+            </div>
+            <select id="report-type" class="routing-select" style="font-size:0.75rem; padding: 4px; border-radius:4px; height:28px;">
+              <option value="Safety">⚠️ Safety Hazard (Spill/Slip)</option>
+              <option value="Crowd Control">👥 Crowd Ingress/Delay</option>
+              <option value="Medical">🩺 Medical Emergency</option>
+              <option value="Facility">🚽 Facility/Restroom Issue</option>
+            </select>
+            <input type="text" id="report-location" class="chat-input-field" placeholder="Incident Location (e.g., Section 112)..." style="font-size:0.75rem; padding:4px 8px; border-radius:4px; height:28px;">
+            <textarea id="report-desc" class="chat-input-field" placeholder="Brief details of the incident..." style="font-size:0.75rem; padding:4px 8px; border-radius:4px; height:45px; resize:none;"></textarea>
+            <button class="ai-action-btn" onclick="submitFanReport()" style="font-size:0.75rem; padding: 5px; height:28px; line-height:1;">Submit Live Alert</button>
+          </div>
+
+          <!-- Chat History Content Container -->
+          <div class="chat-container-fan" id="chat-history-container">
+            <!-- Welcoming bubble -->
+            <div class="chat-bubble bot">
+              Hello! I am your AI Stadium Concierge. How can I help you navigate MetLife Stadium today? 
+              <br><br>
+              Try asking:
+              <ul>
+                <li>"Where is wheelchair-accessible seating?"</li>
+                <li>"How do I reach the train station?"</li>
+                <li>"Is there line delay at Gate C right now?"</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Quick Actions Chips -->
+          <div class="quick-prompts">
+            <div class="quick-prompt-chip" onclick="submitQuickPrompt('Accessibility Ramps')">♿ Show Accessibility Ramps</div>
+            <div class="quick-prompt-chip" onclick="submitQuickPrompt('Fastest way to Transit')">🚍 Transit Routes</div>
+            <div class="quick-prompt-chip" onclick="submitQuickPrompt('Gate C queues status')">📊 Gate Wait Times</div>
+            <div class="quick-prompt-chip" onclick="submitQuickPrompt('Spanish sign translation')">🗣️ Translate Signs</div>
+          </div>
+
+          <!-- Input Bar -->
+          <div class="chat-input-bar">
+            <input type="text" id="chat-input" class="chat-input-field" placeholder="Ask AI anything..." onkeydown="handleChatKeydown(event)">
+            <!-- Audio Read Aloud Option Toggle -->
+            <label style="display:flex; align-items:center; cursor:pointer; margin-right: 4px;" title="Read Answers Aloud">
+              <input type="checkbox" id="chat-read-aloud" style="display:none;" onchange="toggleSpeechReadoutIcon()">
+              <span id="chat-audio-icon" style="color:var(--text-muted); font-size:1.1rem; padding:0 4px; display:flex; align-items:center;">
+                <i data-lucide="volume-x" style="width:18px; height:18px;"></i>
+              </span>
+            </label>
+            <!-- Speech to Text microphone support -->
+            <button id="chat-mic-btn" class="chat-btn-circle" onclick="toggleVoiceDictation()">
+              <i data-lucide="mic"></i>
+            </button>
+            <button id="chat-send-btn" class="chat-btn-circle" onclick="sendChatMessage()">
+              <i data-lucide="arrow-up"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Interactive map controls, pathfinding selectors and sustainability cards -->
+      <div class="fan-right-column">
+        <!-- Interactive Navigation Hub -->
+        <div class="glass-card">
+          <div class="panel-header">
+            <h3><i data-lucide="compass" style="color: var(--secondary); margin-right: 0.5rem; vertical-align: middle;"></i> Navigation Compass</h3>
+          </div>
+          <div class="routing-panel">
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+              Plan the optimal route within the stadium. Enable accessibility mode to strictly avoid steps and prioritize wheelchair ramps.
+            </p>
+            <div class="routing-form">
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-bottom:3px;">Starting Location</label>
+                <select id="route-start" class="routing-select">
+                  <option value="zone-gate-a">Gate A (North)</option>
+                  <option value="zone-gate-b">Gate B (East)</option>
+                  <option value="zone-gate-c" selected>Gate C (South)</option>
+                  <option value="zone-gate-d">Gate D (West)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size: 0.75rem; color: var(--text-secondary); display:block; margin-bottom:3px;">Destination</label>
+                <select id="route-end" class="routing-select">
+                  <option value="node-seat-112">Seat Section 112</option>
+                  <option value="node-seat-204" selected>Seat Section 204</option>
+                  <option value="node-restroom-north">Restroom (North)</option>
+                  <option value="node-dining-west">Eco Cafe (West)</option>
+                  <option value="node-transit-hub">Transit Station East</option>
+                </select>
+              </div>
+            </div>
+            
+            <label class="accessibility-toggle">
+              <input type="checkbox" id="accessibility-priority">
+              <i data-lucide="accessibility" style="width: 16px; height: 16px; color: #3b82f6;"></i>
+              <span>Wheelchair-Accessible Routing</span>
+            </label>
+            
+            <button class="ai-action-btn" onclick="calculateRoute()" style="margin-top: 0.5rem; background: linear-gradient(135deg, var(--secondary), #0284c7);">
+              <i data-lucide="navigation"></i> Calculate Shortest Route
+            </button>
+          </div>
+        </div>
+
+        <!-- Realtime Smart Transit Planner -->
+        <div class="glass-card">
+          <div class="panel-header">
+            <h3><i data-lucide="train" style="color: var(--secondary); margin-right: 0.5rem; vertical-align: middle;"></i> Smart Transit Sync</h3>
+          </div>
+          <div class="transit-status-list">
+            <div class="transit-item">
+              <div class="transit-icon-name">
+                <i data-lucide="bus" style="color: var(--secondary);"></i>
+                <span>Stadium Metro Shuttle</span>
+              </div>
+              <span class="transit-status normal">Regular</span>
+            </div>
+            <div class="transit-item">
+              <div class="transit-icon-name">
+                <i data-lucide="subway" style="color: var(--secondary);"></i>
+                <span>Meadowlands Line Train</span>
+              </div>
+              <span id="transit-train-status" class="transit-status warning">Heavy Inflow</span>
+            </div>
+          </div>
+          
+          <div class="transit-time-prediction">
+            <div style="font-weight: 700; font-family: var(--font-display); margin-bottom: 2px;">
+              <i data-lucide="sparkles" style="width: 14px; height: 14px; color: var(--accent); vertical-align: middle;"></i> AI Transit Planner Advice
+            </div>
+            <span id="transit-ai-prediction-text">Peak post-match crowd departure wait will be 45-60 mins. Recommended green departures slot: 10:15 PM (Wait time &lt; 15 mins).</span>
+          </div>
+        </div>
+
+        <!-- Sustainability Rewards tracker -->
+        <div class="glass-card sustainability-points-panel">
+          <div class="panel-header">
+            <h3><i data-lucide="leaf" style="color: var(--primary); margin-right: 0.5rem; vertical-align: middle;"></i> Green Fan Rewards</h3>
+          </div>
+          <div class="points-display">
+            <span id="eco-points-balance" class="points-val">120</span>
+            <span class="points-unit">CO2 Saved Points</span>
+          </div>
+
+          <!-- Sustainability Achievements Level & Progress Bar -->
+          <div style="margin-bottom: 0.75rem; background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.5rem;">
+            <div style="display:flex; justify-content:space-between; font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 3px;">
+              <span id="eco-level-label" style="font-weight:bold; color:var(--primary);">🌱 Eco Starter</span>
+              <span id="eco-progress-label">120 / 250 pts</span>
+            </div>
+            <div style="background: rgba(255,255,255,0.05); height: 6px; border-radius: 10px; overflow:hidden; position: relative;">
+              <div id="eco-progress-fill" style="background: linear-gradient(90deg, var(--primary), #34d399); height: 100%; width: 48%; transition: var(--transition-smooth); border-radius: 10px;"></div>
+            </div>
+          </div>
+          
+          <div class="green-actions">
+            <button class="green-action-btn" onclick="earnEcoPoints('transit', 50)">
+              <span>Recycled Cups & Cans</span>
+              <span class="badge">+50 pts</span>
+            </button>
+            <button class="green-action-btn" onclick="earnEcoPoints('carpool', 80)">
+              <span>Used Stadium Shuttle Service</span>
+              <span class="badge">+80 pts</span>
+            </button>
+          </div>
+          
+          <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.5rem; font-weight: 600;">Unlocked Badges</div>
+          <div class="badges-container">
+            <div class="badge-item active" data-tooltip="Green Starter: Unlocked at 50 points" id="badge-eco-1">🌱</div>
+            <div class="badge-item active" data-tooltip="Shuttle Hero: Took public transit" id="badge-eco-2">🚍</div>
+            <div class="badge-item" data-tooltip="Zero Waste Champion: Unlocked at 250 points" id="badge-eco-3">♻️</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER FOR ALERTS AND NOTIFICATIONS -->
+  <div class="toast-container" id="toast-wrapper">
+    <!-- Notifications appear here dynamically -->
+  </div>
+
+  <!-- APPLICATION SCRIPTS -->
+  <!-- We load our scripts. The main app entry is app.js -->
+  <script type="module" src="app.js"></script>
+
+  <!-- Global window bridge to simplify modular click handlers -->
+  <script>
+    // These functions act as a bridge from inline HTML events to modules.
+    // They will be populated in app.js.
+    window.switchView = function(view) {};
+    window.setMapMode = function(mode) {};
+    window.submitQuickPrompt = function(promptText) {};
+    window.sendChatMessage = function() {};
+    window.handleChatKeydown = function(event) {};
+    window.toggleVoiceDictation = function() {};
+    window.calculateRoute = function() {};
+    window.earnEcoPoints = function(type, pts) {};
+    
+    // Zoom, simulation scenarios, incident submission
+    window.zoomMap = function(scale) {};
+    window.resetZoom = function() {};
+    window.triggerSimulationScenario = function(scenario) {};
+    window.toggleFanReportForm = function() {};
+    window.submitFanReport = function() {};
+    window.toggleSpeechReadoutIcon = function() {};
+  </script>
+</body>
+</html>
